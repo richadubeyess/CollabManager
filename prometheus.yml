@@ -1,0 +1,15 @@
+global:
+  scrape_interval: 15s
+  evaluation_interval: 15s
+
+scrape_configs:
+  # Spring Boot application metrics
+  - job_name: 'collabmanager-backend'
+    metrics_path: '/actuator/prometheus'
+    static_configs:
+      - targets: ['host.docker.internal:5054']
+
+  # EC2 server metrics
+  - job_name: 'ec2-node-exporter'
+    static_configs:
+      - targets: ['13.238.142.161:9100']
