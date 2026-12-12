@@ -973,28 +973,35 @@ Integration testing has been performed across the following application modules:
 
 ---
 
-## Code Coverage Analysis – JaCoCo
+## Code Coverage – JaCoCo
 
-JaCoCo is integrated into the backend project to measure automated test coverage and provide insights into the extent to which application code is exercised by the test suite.
+JaCoCo is integrated into the backend project to measure automated test coverage and provide insights into how effectively the test suite exercises the application code.
 
 ### Coverage Metrics
 
-The JaCoCo report provides visibility into:
+The JaCoCo report provides detailed coverage metrics, including:
 
-- Instruction Coverage
-- Branch Coverage
-- Line Coverage
-- Method Coverage
-- Class Coverage
+- **Instruction Coverage:** Measures the percentage of bytecode instructions executed by tests.
+- **Branch Coverage:** Measures the percentage of conditional branches covered by tests.
+- **Line Coverage:** Indicates how many lines of code were executed.
+- **Method Coverage:** Shows the percentage of methods executed during testing.
+- **Class Coverage:** Indicates how many classes were exercised by the test suite.
 
-### Coverage Report
+### Coverage Report Generation
 
-The coverage report is generated as part of the Maven verification process.
+The JaCoCo report is generated during the Maven verification process using:
 
-The generated HTML report provides a detailed view of coverage at the package, class, and method levels.
+```bash
+mvn clean verify
+```
 
-This helps identify untested code paths and areas where additional test cases may be beneficial.
+The generated HTML report provides a detailed breakdown of coverage at the package, class, and method levels, making it easier to identify untested code paths and areas that may benefit from additional test cases.
 
+### Automated Report Deployment
+
+GitHub Actions automates the JaCoCo report generation and deployment process. Whenever changes are pushed to the repository, the dedicated workflow runs the Maven verification process, generates the coverage report, and publishes it to GitHub Pages.
+
+**View Coverage Report:** https://richadubeyess.github.io/CollabManager/
 ---
 
 ## Test Execution and Build Verification
