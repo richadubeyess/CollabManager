@@ -37,7 +37,7 @@ through GitHub Actions OIDC.
 - [Backend Testing Strategy](#backend-testing-strategy)
 - [Unit Testing](#unit-testing)
 - [Integration Testing](#integration-testing)
-- [Code Coverage Analysis – JaCoCo](#Code Coverage – JaCoCo)
+- [Code Coverage Analysis – JaCoCo](#code-coverage-analysis--jacoco)
 - [Test Execution and Build Verification](#test-execution-and-build-verification)
 - [Testing Results](#testing-results)
 - [Useful Docker Commands](#useful-docker-commands)
