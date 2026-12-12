@@ -1,0 +1,66 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>CommentController.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">CollabManager</a> &gt; <a href="index.source.html" class="el_package">com.richa.controller</a> &gt; <span class="el_source">CommentController.java</span></div><h1>CommentController.java</h1><pre class="source lang-java linenums">package com.richa.controller;
+
+
+
+import com.richa.exception.IssueException;
+import com.richa.exception.ProjectException;
+import com.richa.exception.UserException;
+import com.richa.model.Comment;
+import com.richa.model.User;
+import com.richa.request.CreateCommentRequest;
+import com.richa.response.MessageResponse;
+import com.richa.service.CommentService;
+import com.richa.service.UserService;
+import io.swagger.v3.oas.annotations.Parameter;
+import io.swagger.v3.oas.annotations.security.SecurityRequirement;
+import io.swagger.v3.oas.annotations.tags.Tag;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.*;
+
+import java.util.List;
+
+@RestController
+@RequestMapping(&quot;/api/comments&quot;)
+@Tag(name = &quot;Comments&quot;, description = &quot;Comment management APIs&quot;)
+@SecurityRequirement(name = &quot;bearerAuth&quot;)
+public class CommentController {
+
+    private CommentService commentService;
+    private UserService userService;
+
+    @Autowired
+<span class="fc" id="L34">    public CommentController(CommentService commentService,UserService userService) {</span>
+<span class="fc" id="L35">        this.commentService = commentService;</span>
+<span class="fc" id="L36">        this.userService = userService;</span>
+<span class="fc" id="L37">    }</span>
+
+    @PostMapping()
+    public ResponseEntity&lt;Comment&gt; createComment(
+
+            @RequestBody CreateCommentRequest req,
+            @RequestHeader(&quot;Authorization&quot;) @Parameter(hidden = true) String jwt) throws UserException, IssueException, ProjectException {
+<span class="fc" id="L44">        User user = userService.findUserProfileByJwt(jwt);</span>
+<span class="fc" id="L45">        Comment createdComment = commentService.createComment(req.getIssueId(), user.getId(), req.getContent());</span>
+<span class="fc" id="L46">        return new ResponseEntity&lt;&gt;(createdComment,HttpStatus.CREATED);</span>
+    }
+
+    @DeleteMapping(&quot;/{commentId}&quot;)
+    public ResponseEntity&lt;MessageResponse&gt; deleteComment(@PathVariable Long commentId,
+
+                                                         @RequestHeader(&quot;Authorization&quot;)@Parameter(hidden = true) String jwt) throws UserException, IssueException, ProjectException {
+<span class="fc" id="L53">        User user = userService.findUserProfileByJwt(jwt);</span>
+<span class="fc" id="L54">        commentService.deleteComment(commentId, user.getId());</span>
+<span class="fc" id="L55">        MessageResponse res=new MessageResponse();</span>
+<span class="fc" id="L56">        res.setMessage(&quot;comment deleted successfully&quot;);</span>
+<span class="fc" id="L57">        return new ResponseEntity&lt;&gt;(res, HttpStatus.OK);</span>
+    }
+
+    @GetMapping(&quot;/{issueId}&quot;)
+    public ResponseEntity&lt;List&lt;Comment&gt;&gt;  getCommentsByIssueId(@PathVariable Long issueId) {
+<span class="fc" id="L62">        List&lt;Comment&gt; comments = commentService.findCommentByIssueId(issueId);</span>
+<span class="fc" id="L63">        return new ResponseEntity&lt;&gt;(comments,HttpStatus.OK);</span>
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.14.202510111229</span></div></body></html>

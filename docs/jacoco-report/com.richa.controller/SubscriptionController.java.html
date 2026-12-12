@@ -1,0 +1,64 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>SubscriptionController.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">CollabManager</a> &gt; <a href="index.source.html" class="el_package">com.richa.controller</a> &gt; <span class="el_source">SubscriptionController.java</span></div><h1>SubscriptionController.java</h1><pre class="source lang-java linenums">package com.richa.controller;
+
+
+
+import com.richa.exception.ProjectException;
+import com.richa.exception.UserException;
+import com.richa.model.User;
+import com.richa.service.UserService;
+import io.swagger.v3.oas.annotations.Parameter;
+import io.swagger.v3.oas.annotations.security.SecurityRequirement;
+import io.swagger.v3.oas.annotations.tags.Tag;
+import org.springframework.web.bind.annotation.RestController;
+
+
+import com.richa.domain.PlanType;
+import com.richa.model.Subscription;
+import com.richa.service.SubscriptionService;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.*;
+
+@RestController
+@RequestMapping(&quot;/api/subscriptions&quot;)
+@Tag(name = &quot;Subscriptions&quot;, description = &quot;Subscription management APIs&quot;)
+@SecurityRequirement(name = &quot;bearerAuth&quot;)
+<span class="fc" id="L27">public class SubscriptionController {</span>
+
+    @Autowired
+    private SubscriptionService subscriptionService;
+
+    @Autowired
+    private UserService userService;
+
+
+
+    @GetMapping(&quot;/user&quot;)
+    public ResponseEntity&lt;Subscription&gt; getUserSubscription(
+            @RequestHeader(&quot;Authorization&quot;) @Parameter(hidden = true) String jwt) throws Exception {
+<span class="fc" id="L40">        User user = userService.findUserProfileByJwt(jwt);</span>
+<span class="fc" id="L41">        Subscription userSubscription = subscriptionService.getUserSubscription(user.getId());</span>
+
+<span class="fc bfc" id="L43" title="All 2 branches covered.">        if (userSubscription != null) {</span>
+<span class="fc" id="L44">            return new ResponseEntity&lt;&gt;(userSubscription, HttpStatus.OK);</span>
+        } else {
+<span class="fc" id="L46">            return new ResponseEntity&lt;&gt;(HttpStatus.NOT_FOUND);</span>
+        }
+    }
+
+    @PatchMapping(&quot;/upgrade&quot;)
+    public ResponseEntity&lt;Subscription&gt; upgradeSubscription(@RequestHeader(&quot;Authorization&quot;) @Parameter(hidden = true) String jwt,
+                                                            @RequestParam PlanType planType) throws UserException, ProjectException {
+<span class="fc" id="L53">        User user = userService.findUserProfileByJwt(jwt);</span>
+<span class="fc" id="L54">        Subscription upgradedSubscription = subscriptionService.upgradeSubscription(user.getId(), planType);</span>
+
+<span class="fc" id="L56">        return new ResponseEntity&lt;&gt;(upgradedSubscription, HttpStatus.OK);</span>
+
+    }
+
+
+}
+
+
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.14.202510111229</span></div></body></html>

@@ -1,0 +1,62 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>JwtProvider.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">CollabManager</a> &gt; <a href="index.source.html" class="el_package">com.richa.config</a> &gt; <span class="el_source">JwtProvider.java</span></div><h1>JwtProvider.java</h1><pre class="source lang-java linenums">package com.richa.config;
+
+
+
+import java.util.Collection;
+import java.util.Date;
+import java.util.HashSet;
+import java.util.Set;
+
+import javax.crypto.SecretKey;
+
+import org.springframework.security.core.Authentication;
+import org.springframework.security.core.GrantedAuthority;
+
+import io.jsonwebtoken.Claims;
+import io.jsonwebtoken.Jwts;
+import io.jsonwebtoken.security.Keys;
+
+<span class="nc" id="L19">public class JwtProvider {</span>
+
+<span class="fc" id="L21">    static SecretKey key=Keys.hmacShaKeyFor(JwtConstant.SECRET_KEY.getBytes());</span>
+
+    public static String generateToken(Authentication auth) {
+
+<span class="fc" id="L25">        Collection&lt;?extends GrantedAuthority&gt; authorities =</span>
+<span class="fc" id="L26">                auth.getAuthorities();</span>
+<span class="fc" id="L27">        String roles = populateAuthorities(authorities);</span>
+
+<span class="fc" id="L29">        String jwt=Jwts.builder()</span>
+<span class="fc" id="L30">                .setIssuedAt(new Date())</span>
+<span class="fc" id="L31">                .setExpiration(new Date(new Date().getTime()+86400000))</span>
+<span class="fc" id="L32">                .claim(&quot;email&quot;,auth.getName())</span>
+<span class="fc" id="L33">                .claim(&quot;authorities&quot;, roles)</span>
+<span class="fc" id="L34">                .signWith(key)</span>
+<span class="fc" id="L35">                .compact();</span>
+
+<span class="fc" id="L37">        return jwt;</span>
+
+    }
+
+    public static String getEmailFromJwtToken(String jwt) {
+
+<span class="fc" id="L43">        jwt=jwt.substring(7);</span>
+<span class="fc" id="L44">        Claims claims= Jwts.parserBuilder().setSigningKey(key).build()</span>
+<span class="fc" id="L45">                .parseClaimsJws(jwt).getBody();</span>
+<span class="fc" id="L46">        String email=String.valueOf(claims.get(&quot;email&quot;));</span>
+<span class="fc" id="L47">        return email;</span>
+    }
+
+    public static String populateAuthorities(
+            Collection&lt;?extends GrantedAuthority&gt; collection)
+    {
+<span class="fc" id="L53">        Set&lt;String&gt; auths=new HashSet&lt;&gt;();</span>
+
+<span class="fc bfc" id="L55" title="All 2 branches covered.">        for(GrantedAuthority authority:collection) {</span>
+<span class="fc" id="L56">            auths.add(authority.getAuthority());</span>
+<span class="fc" id="L57">        }</span>
+
+<span class="fc" id="L59">        return String.join(&quot;,&quot;, auths);</span>
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.14.202510111229</span></div></body></html>

@@ -1,0 +1,215 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>IssueServiceImpl.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">CollabManager</a> &gt; <a href="index.source.html" class="el_package">com.richa.service</a> &gt; <span class="el_source">IssueServiceImpl.java</span></div><h1>IssueServiceImpl.java</h1><pre class="source lang-java linenums">package com.richa.service;
+
+import java.util.List;
+import java.util.Optional;
+
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.stereotype.Service;
+
+import com.richa.exception.IssueException;
+import com.richa.exception.ProjectException;
+import com.richa.exception.UserException;
+import com.richa.model.Issue;
+import com.richa.model.Project;
+import com.richa.model.User;
+import com.richa.repository.IssueRepository;
+import com.richa.request.IssueRequest;
+
+@Service
+<span class="fc" id="L19">public class IssueServiceImpl implements IssueService {</span>
+
+    @Autowired
+    private IssueRepository issueRepository;
+
+    @Autowired
+    private UserService userService;
+    @Autowired
+    private ProjectService projectService;
+    @Autowired
+    private NotificationServiceImpl notificationServiceImpl;
+
+
+
+    @Override
+    public Optional&lt;Issue&gt; getIssueById(Long issueId) throws IssueException {
+<span class="fc" id="L35">        Optional&lt;Issue&gt; issue = issueRepository.findById(issueId);</span>
+<span class="fc bfc" id="L36" title="All 2 branches covered.">        if (issue.isPresent()) {</span>
+<span class="fc" id="L37">            return issue;</span>
+        }
+<span class="fc" id="L39">        throw new IssueException(&quot;No issues found with issueid&quot; + issueId);</span>
+    }
+
+    @Override
+    public List&lt;Issue&gt; getIssueByProjectId(Long projectId) throws ProjectException {
+<span class="fc" id="L44">        projectService.getProjectById(projectId);</span>
+<span class="fc" id="L45">        return issueRepository.findByProjectId(projectId);</span>
+    }
+
+    @Override
+    public Issue createIssue(IssueRequest issueRequest, Long userId)
+            throws UserException, IssueException, ProjectException {
+<span class="fc" id="L51">        User user = getUserOrThrow(userId);</span>
+
+
+<span class="fc" id="L54">        Project project = projectService.getProjectById(issueRequest.getProjectId());</span>
+<span class="fc" id="L55">        System.out.println(&quot;projid----------&gt;&quot;+issueRequest.getProjectId());</span>
+<span class="pc bpc" id="L56" title="1 of 2 branches missed.">        if (project == null) {</span>
+<span class="nc" id="L57">            throw new IssueException(&quot;Project not found with ID: &quot; + issueRequest.getProjectId());</span>
+        }
+
+
+<span class="fc" id="L61">        Issue issue = new Issue();</span>
+<span class="fc" id="L62">        issue.setTitle(issueRequest.getTitle());</span>
+<span class="fc" id="L63">        issue.setDescription(issueRequest.getDescription());</span>
+<span class="fc" id="L64">        issue.setStatus(issueRequest.getStatus());</span>
+<span class="fc" id="L65">        issue.setProjectID(issueRequest.getProjectId());</span>
+<span class="fc" id="L66">        issue.setPriority(issueRequest.getPriority());</span>
+<span class="fc" id="L67">        issue.setDueDate(issueRequest.getDueDate());</span>
+
+
+
+
+<span class="fc" id="L72">        issue.setProject(project);</span>
+
+
+<span class="fc" id="L75">        return issueRepository.save(issue);</span>
+    }
+
+
+    @Override
+    public Optional&lt;Issue&gt; updateIssue(
+            Long issueId,
+            IssueRequest updatedIssue,
+            Long userId
+    ) throws IssueException, UserException, ProjectException {
+
+<span class="fc" id="L86">        getUserOrThrow(userId);</span>
+
+<span class="fc" id="L88">        Optional&lt;Issue&gt; existingIssue = issueRepository.findById(issueId);</span>
+
+<span class="fc bfc" id="L90" title="All 2 branches covered.">        if (existingIssue.isEmpty()) {</span>
+<span class="fc" id="L91">            throw new IssueException(&quot;Issue not found with issueId &quot; + issueId);</span>
+        }
+
+<span class="fc" id="L94">        Issue issueToUpdate = existingIssue.get();</span>
+
+<span class="fc bfc" id="L96" title="All 2 branches covered.">        if (updatedIssue.getProjectId() != null) {</span>
+<span class="fc" id="L97">            Project project =</span>
+<span class="fc" id="L98">                    projectService.getProjectById(updatedIssue.getProjectId());</span>
+
+<span class="pc bpc" id="L100" title="1 of 2 branches missed.">            if (project == null) {</span>
+<span class="nc" id="L101">                throw new IssueException(</span>
+<span class="nc" id="L102">                        &quot;Project not found with ID: &quot; + updatedIssue.getProjectId()</span>
+                );
+            }
+
+<span class="fc" id="L106">            issueToUpdate.setProject(project);</span>
+<span class="fc" id="L107">            issueToUpdate.setProjectID(updatedIssue.getProjectId());</span>
+        }
+
+<span class="pc bpc" id="L110" title="1 of 2 branches missed.">        if (updatedIssue.getUserId() != null) {</span>
+<span class="nc" id="L111">            User assignee = userService.findUserById(updatedIssue.getUserId());</span>
+<span class="nc" id="L112">            issueToUpdate.setAssignee(assignee);</span>
+        }
+
+<span class="pc bpc" id="L115" title="1 of 2 branches missed.">        if (updatedIssue.getDescription() != null) {</span>
+<span class="fc" id="L116">            issueToUpdate.setDescription(updatedIssue.getDescription());</span>
+        }
+
+<span class="fc bfc" id="L119" title="All 2 branches covered.">        if (updatedIssue.getDueDate() != null) {</span>
+<span class="fc" id="L120">            issueToUpdate.setDueDate(updatedIssue.getDueDate());</span>
+        }
+
+<span class="pc bpc" id="L123" title="1 of 2 branches missed.">        if (updatedIssue.getPriority() != null) {</span>
+<span class="fc" id="L124">            issueToUpdate.setPriority(updatedIssue.getPriority());</span>
+        }
+
+<span class="pc bpc" id="L127" title="1 of 2 branches missed.">        if (updatedIssue.getStatus() != null) {</span>
+<span class="fc" id="L128">            issueToUpdate.setStatus(updatedIssue.getStatus());</span>
+        }
+
+<span class="pc bpc" id="L131" title="1 of 2 branches missed.">        if (updatedIssue.getTitle() != null) {</span>
+<span class="fc" id="L132">            issueToUpdate.setTitle(updatedIssue.getTitle());</span>
+        }
+
+<span class="fc" id="L135">        return Optional.of(issueRepository.save(issueToUpdate));</span>
+    }
+
+    @Override
+    public String deleteIssue(Long issueId, Long userId) throws UserException, IssueException {
+<span class="fc" id="L140">        getUserOrThrow(userId);</span>
+<span class="fc" id="L141">        Optional&lt;Issue&gt; issueById = getIssueById(issueId);</span>
+<span class="pc bpc" id="L142" title="1 of 2 branches missed.">        if (issueById.isPresent()) {</span>
+<span class="fc" id="L143">            issueRepository.deleteById(issueId);</span>
+<span class="fc" id="L144">            return &quot;issue with the id&quot; + issueId + &quot;deleted&quot;;</span>
+        }
+<span class="nc" id="L146">        throw new IssueException(&quot;Issue not found with issueid&quot; + issueId);</span>
+    }
+
+    @Override
+    public List&lt;Issue&gt; getIssuesByAssigneeId(Long assigneeId) throws IssueException {
+<span class="fc" id="L151">        List&lt;Issue&gt; issues = issueRepository.findByAssigneeId(assigneeId);</span>
+<span class="fc bfc" id="L152" title="All 2 branches covered.">        if (issues != null) {</span>
+<span class="fc" id="L153">            return issues;</span>
+        }
+<span class="fc" id="L155">        throw new IssueException(&quot;Issues not found&quot;);</span>
+    }
+
+    private User getUserOrThrow(Long userId) throws UserException {
+<span class="fc" id="L159">        User user = userService.findUserById(userId);</span>
+
+<span class="fc bfc" id="L161" title="All 2 branches covered.">        if (user != null) {</span>
+<span class="fc" id="L162">            return user;</span>
+        } else {
+<span class="fc" id="L164">            throw new UserException(&quot;User not found with id: &quot; + userId);</span>
+        }
+    }
+
+    @Override
+    public List&lt;Issue&gt; searchIssues(String title, String status, String priority, Long assigneeId)
+            throws IssueException {
+<span class="fc" id="L171">        List&lt;Issue&gt; searchIssues = issueRepository.searchIssues(title, status, priority, assigneeId);</span>
+<span class="fc bfc" id="L172" title="All 2 branches covered.">        if (searchIssues != null) {</span>
+<span class="fc" id="L173">            return searchIssues;</span>
+        }
+<span class="fc" id="L175">        throw new IssueException(&quot;No Issues found&quot;);</span>
+    }
+
+    @Override
+    public List&lt;User&gt; getAssigneeForIssue(Long issueId) throws IssueException {
+<span class="fc" id="L180">        return null;</span>
+    }
+
+    @Override
+    public Issue addUserToIssue(Long issueId, Long userId) throws UserException, IssueException {
+<span class="fc" id="L185">        User user = userService.findUserById(userId);</span>
+<span class="fc" id="L186">        Optional&lt;Issue&gt; issue=getIssueById(issueId);</span>
+
+<span class="pc bpc" id="L188" title="1 of 2 branches missed.">        if(issue.isEmpty())throw new IssueException(&quot;issue not exist&quot;);</span>
+
+<span class="fc" id="L190">        issue.get().setAssignee(user);</span>
+<span class="fc" id="L191">        notifyAssignee(user.getEmail(),&quot;New Issue Assigned To You&quot;,&quot;New Issue Assign To You&quot;);</span>
+<span class="fc" id="L192">        return issueRepository.save(issue.get());</span>
+
+
+    }
+
+    @Override
+    public Issue updateStatus(Long issueId, String status) throws IssueException {
+<span class="fc" id="L199">        Optional&lt;Issue&gt; optionalIssue=issueRepository.findById(issueId);</span>
+<span class="fc bfc" id="L200" title="All 2 branches covered.">        if(optionalIssue.isEmpty()){</span>
+<span class="fc" id="L201">            throw new IssueException(&quot;issue not found&quot;);</span>
+        }
+<span class="fc" id="L203">        Issue issue=optionalIssue.get();</span>
+<span class="fc" id="L204">        issue.setStatus(status);</span>
+
+<span class="fc" id="L206">        return issueRepository.save(issue);</span>
+    }
+
+    private void notifyAssignee(String email, String subject, String body) {
+<span class="fc" id="L210">        System.out.println(&quot;IssueServiceImpl.notifyAssignee()&quot;);</span>
+<span class="fc" id="L211">        notificationServiceImpl.sendNotification(email, subject, body);</span>
+<span class="fc" id="L212">    }</span>
+
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.14.202510111229</span></div></body></html>

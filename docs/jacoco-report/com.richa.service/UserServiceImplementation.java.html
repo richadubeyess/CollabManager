@@ -1,0 +1,163 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>UserServiceImplementation.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">CollabManager</a> &gt; <a href="index.source.html" class="el_package">com.richa.service</a> &gt; <span class="el_source">UserServiceImplementation.java</span></div><h1>UserServiceImplementation.java</h1><pre class="source lang-java linenums">package com.richa.service;
+
+import java.util.Calendar;
+import java.util.Date;
+import java.util.Optional;
+import java.util.UUID;
+
+import com.richa.exception.ProjectException;
+import jakarta.transaction.Transactional;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.mail.SimpleMailMessage;
+import org.springframework.mail.javamail.JavaMailSender;
+import org.springframework.security.crypto.password.PasswordEncoder;
+import org.springframework.stereotype.Service;
+
+import com.richa.config.JwtProvider;
+import com.richa.exception.UserException;
+import com.richa.model.PasswordResetToken;
+import com.richa.model.User;
+import com.richa.repository.PasswordResetTokenRepository;
+import com.richa.repository.UserRepository;
+
+@Service
+<span class="fc" id="L25">public class UserServiceImplementation implements UserService {</span>
+    @Autowired
+    private UserRepository userRepository;
+    @Autowired
+    private PasswordResetTokenRepository passwordResetTokenRepository;
+    @Autowired
+    private PasswordEncoder passwordEncoder;
+    @Autowired
+    private JavaMailSender javaMailSender;
+
+    @Value(&quot;${app.frontend.url}&quot;)
+    private String frontendUrl;
+
+
+    @Override
+    public User findUserProfileByJwt(String jwt) throws UserException, ProjectException {
+<span class="fc" id="L41">        String email = JwtProvider.getEmailFromJwtToken(jwt);</span>
+
+<span class="fc" id="L43">        User user = userRepository.findByEmail(email);</span>
+
+
+
+<span class="fc" id="L47">        userRepository.save(user);</span>
+
+<span class="pc bpc" id="L49" title="1 of 2 branches missed.">        if (user == null) {</span>
+<span class="nc" id="L50">            throw new UserException(&quot;user not exist with email &quot; + email);</span>
+        }
+<span class="fc" id="L52">        return user;</span>
+    }
+
+    @Override
+    public User findUserByEmail(String username) throws UserException {
+
+<span class="fc" id="L58">        User user = userRepository.findByEmail(username);</span>
+
+<span class="fc bfc" id="L60" title="All 2 branches covered.">        if (user != null) {</span>
+
+<span class="fc" id="L62">            return user;</span>
+        }
+
+<span class="fc" id="L65">        throw new UserException(&quot;user not exist with username &quot; + username);</span>
+    }
+
+    @Override
+    public User findUserById(Long userId) throws UserException {
+<span class="fc" id="L70">        Optional&lt;User&gt; opt = userRepository.findById(userId);</span>
+
+<span class="fc bfc" id="L72" title="All 2 branches covered.">        if (opt.isEmpty()) {</span>
+<span class="fc" id="L73">            throw new UserException(&quot;user not found with id &quot; + userId);</span>
+        }
+<span class="fc" id="L75">        return opt.get();</span>
+    }
+
+    @Override
+    public User updateUsersProjectSize(User user, int number) {
+<span class="fc" id="L80">        user.setProjectSize(user.getProjectSize()+number);</span>
+<span class="fc bfc" id="L81" title="All 2 branches covered.">        if(user.getProjectSize()==-1){</span>
+<span class="fc" id="L82">            return user;</span>
+        }
+<span class="fc" id="L84">        return userRepository.save(user);</span>
+    }
+
+    @Override
+    public void updatePassword(User user, String newPassword) {
+<span class="fc" id="L89">        user.setPassword(passwordEncoder.encode(newPassword));</span>
+<span class="fc" id="L90">        userRepository.save(user);</span>
+<span class="fc" id="L91">    }</span>
+
+//    @Override
+//    public void sendPasswordResetEmail(User user) {
+//
+//
+//        String resetToken = generateRandomToken();
+//
+//        Date expiryDate = calculateExpiryDate();
+//
+//
+//        PasswordResetToken passwordResetToken = new PasswordResetToken(resetToken, user, expiryDate);
+//        passwordResetTokenRepository.save(passwordResetToken);
+//
+//
+//        sendEmail(user.getEmail(), &quot;Password Reset&quot;,
+//                &quot;Click the following link to reset your password: http://localhost:5454/reset-password?token=&quot;
+//                        + resetToken);
+//    }
+
+    @Override
+    @Transactional
+    public void sendPasswordResetEmail(User user) {
+
+        // Find the existing token for this user
+<span class="fc" id="L116">        Optional&lt;PasswordResetToken&gt; existingToken =</span>
+<span class="fc" id="L117">                passwordResetTokenRepository.findByUser(user);</span>
+
+        // Delete the old token
+<span class="fc bfc" id="L120" title="All 2 branches covered.">        if (existingToken.isPresent()) {</span>
+<span class="fc" id="L121">            passwordResetTokenRepository.delete(existingToken.get());</span>
+<span class="fc" id="L122">            passwordResetTokenRepository.flush();</span>
+        }
+
+        // Generate a new token
+<span class="fc" id="L126">        String resetToken = generateRandomToken();</span>
+<span class="fc" id="L127">        Date expiryDate = calculateExpiryDate();</span>
+
+<span class="fc" id="L129">        PasswordResetToken passwordResetToken =</span>
+                new PasswordResetToken(resetToken, user, expiryDate);
+
+<span class="fc" id="L132">        passwordResetTokenRepository.save(passwordResetToken);</span>
+
+<span class="fc" id="L134">        sendEmail(</span>
+<span class="fc" id="L135">                user.getEmail(),</span>
+                &quot;Password Reset&quot;,
+                &quot;Click the following link to reset your password: &quot;+
+                frontendUrl + &quot;/reset-password?token=&quot; + resetToken
+        );
+<span class="fc" id="L140">    }</span>
+    private void sendEmail(String to, String subject, String message) {
+<span class="fc" id="L142">        SimpleMailMessage mailMessage = new SimpleMailMessage();</span>
+
+<span class="fc" id="L144">        mailMessage.setTo(to);</span>
+<span class="fc" id="L145">        mailMessage.setSubject(subject);</span>
+<span class="fc" id="L146">        mailMessage.setText(message);</span>
+
+<span class="fc" id="L148">        javaMailSender.send(mailMessage);</span>
+<span class="fc" id="L149">    }</span>
+
+    private String generateRandomToken() {
+<span class="fc" id="L152">        return UUID.randomUUID().toString();</span>
+    }
+
+    private Date calculateExpiryDate() {
+<span class="fc" id="L156">        Calendar cal = Calendar.getInstance();</span>
+<span class="fc" id="L157">        cal.setTime(new Date());</span>
+<span class="fc" id="L158">        cal.add(Calendar.MINUTE, 10);</span>
+<span class="fc" id="L159">        return cal.getTime();</span>
+    }
+
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.14.202510111229</span></div></body></html>

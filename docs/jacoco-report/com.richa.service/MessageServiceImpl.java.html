@@ -1,0 +1,58 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>MessageServiceImpl.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">CollabManager</a> &gt; <a href="index.source.html" class="el_package">com.richa.service</a> &gt; <span class="el_source">MessageServiceImpl.java</span></div><h1>MessageServiceImpl.java</h1><pre class="source lang-java linenums">package com.richa.service;
+
+import java.time.LocalDateTime;
+import java.util.List;
+
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.stereotype.Service;
+
+import com.richa.exception.ChatException;
+import com.richa.exception.ProjectException;
+import com.richa.exception.UserException;
+import com.richa.model.Chat;
+import com.richa.model.Message;
+import com.richa.model.User;
+import com.richa.repository.MessageRepository;
+import com.richa.repository.UserRepository;
+
+@Service
+<span class="fc" id="L19">public class MessageServiceImpl implements MessageService {</span>
+
+    @Autowired
+    private MessageRepository messageRepository;
+
+    @Autowired
+    private UserRepository userRepository;
+
+
+    @Autowired
+    private ProjectService projectService;
+
+    @Override
+    public Message sendMessage(Long senderId, Long projectId, String content) throws UserException, ChatException, ProjectException {
+<span class="fc" id="L33">        User sender = userRepository.findById(senderId)</span>
+<span class="fc" id="L34">                .orElseThrow(() -&gt; new UserException(&quot;User not found with id: &quot; + senderId));</span>
+
+<span class="fc" id="L36">        Chat chat = projectService.getProjectById(projectId).getChat();</span>
+
+<span class="fc" id="L38">        Message message = new Message();</span>
+<span class="fc" id="L39">        message.setContent(content);</span>
+<span class="fc" id="L40">        message.setSender(sender);</span>
+<span class="fc" id="L41">        message.setCreatedAt(LocalDateTime.now());</span>
+<span class="fc" id="L42">        message.setChat(chat);</span>
+<span class="fc" id="L43">        Message savedMessage=messageRepository.save(message);</span>
+
+<span class="fc" id="L45">        chat.getMessages().add(savedMessage);</span>
+<span class="fc" id="L46">        return savedMessage;</span>
+    }
+
+    @Override
+    public List&lt;Message&gt; getMessagesByProjectId(Long projectId) throws ProjectException, ChatException {
+<span class="fc" id="L51">        Chat chat = projectService.getChatByProjectId(projectId);</span>
+<span class="fc" id="L52">        List&lt;Message&gt; findByChatIdOrderByCreatedAtAsc = messageRepository.findByChatIdOrderByCreatedAtAsc(chat.getId());</span>
+<span class="fc" id="L53">        return findByChatIdOrderByCreatedAtAsc;</span>
+    }
+}
+
+
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.14.202510111229</span></div></body></html>

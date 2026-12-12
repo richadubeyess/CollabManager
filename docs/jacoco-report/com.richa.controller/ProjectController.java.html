@@ -1,0 +1,165 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>ProjectController.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">CollabManager</a> &gt; <a href="index.source.html" class="el_package">com.richa.controller</a> &gt; <span class="el_source">ProjectController.java</span></div><h1>ProjectController.java</h1><pre class="source lang-java linenums">package com.richa.controller;
+
+import java.util.List;
+
+import com.richa.exception.MailsException;
+import com.richa.model.Invitation;
+import com.richa.request.ProjectInvitationRequest;
+import com.richa.service.InvitationService;
+import io.swagger.v3.oas.annotations.Parameter;
+import io.swagger.v3.oas.annotations.security.SecurityRequirement;
+import io.swagger.v3.oas.annotations.tags.Tag;
+import jakarta.mail.MessagingException;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.DeleteMapping;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestHeader;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.RestController;
+
+import com.richa.exception.ChatException;
+import com.richa.exception.ProjectException;
+import com.richa.exception.UserException;
+import com.richa.model.Chat;
+import com.richa.model.Project;
+import com.richa.model.User;
+import com.richa.response.MessageResponse;
+import com.richa.service.ProjectService;
+import com.richa.service.UserService;
+
+@RestController
+@RequestMapping(&quot;/api/projects&quot;)
+@Tag(name = &quot;Projects&quot;, description = &quot;Project management APIs&quot;)
+@SecurityRequirement(name = &quot;bearerAuth&quot;)
+
+<span class="fc" id="L42">public class ProjectController {</span>
+
+    @Autowired
+    private ProjectService projectService;
+
+    @Autowired
+    private UserService userService;
+
+    @Autowired
+    private InvitationService invitationService;
+
+
+    @GetMapping
+
+    public ResponseEntity&lt;List&lt;Project&gt;&gt; getProjects(
+            @RequestParam(required = false) String category,
+            @RequestParam(required = false) String tag,
+            @RequestHeader(&quot;Authorization&quot;) @Parameter(hidden = true) String token) throws ProjectException, UserException {
+<span class="fc" id="L60">        User user = userService.findUserProfileByJwt(token);</span>
+<span class="fc" id="L61">        List&lt;Project&gt; projects = projectService.getProjectsByTeam(user,category,tag);</span>
+<span class="fc" id="L62">        return new ResponseEntity&lt;&gt;(projects, HttpStatus.OK);</span>
+    }
+
+    @GetMapping(&quot;/{projectId}&quot;)
+    public ResponseEntity&lt;Project&gt; getProjectById(@PathVariable Long projectId) throws ProjectException {
+<span class="fc" id="L67">        Project project = projectService.getProjectById(projectId);</span>
+<span class="fc bfc" id="L68" title="All 2 branches covered.">        return project != null ?</span>
+<span class="fc" id="L69">                new ResponseEntity&lt;&gt;(project, HttpStatus.OK) :</span>
+<span class="fc" id="L70">                new ResponseEntity&lt;&gt;(HttpStatus.NOT_FOUND);</span>
+    }
+
+    @PostMapping
+    public ResponseEntity&lt;Project&gt; createProject(
+            @RequestBody Project project,
+            @RequestHeader(&quot;Authorization&quot;) @Parameter(hidden = true) String token) throws UserException, ProjectException {
+<span class="fc" id="L77">        User user = userService.findUserProfileByJwt(token);</span>
+<span class="fc" id="L78">        project.setOwner(user);</span>
+<span class="fc" id="L79">        Project createdProject = projectService.createProject(project, user.getId());</span>
+<span class="fc" id="L80">        userService.updateUsersProjectSize(user,1);</span>
+<span class="fc" id="L81">        return new ResponseEntity&lt;&gt;(createdProject, HttpStatus.CREATED);</span>
+    }
+
+    @PutMapping(&quot;/{projectId}&quot;)
+
+    public ResponseEntity&lt;Project&gt; updateProject( @RequestBody Project updatedProject,@PathVariable Long projectId, @RequestHeader(&quot;Authorization&quot;)  @Parameter(hidden = true) String token) throws UserException, ProjectException {
+<span class="fc" id="L87">        User user = userService.findUserProfileByJwt(token);</span>
+<span class="fc" id="L88">        Project updated = projectService.updateProject(updatedProject,projectId);</span>
+<span class="fc bfc" id="L89" title="All 2 branches covered.">        return updated != null ?</span>
+<span class="fc" id="L90">                new ResponseEntity&lt;&gt;(updated, HttpStatus.OK) :</span>
+<span class="fc" id="L91">                new ResponseEntity&lt;&gt;(HttpStatus.NOT_FOUND);</span>
+    }
+
+    @DeleteMapping(&quot;/{projectId}&quot;)
+    public ResponseEntity&lt;MessageResponse&gt; deleteProject(@PathVariable Long projectId, @RequestHeader(&quot;Authorization&quot;) @Parameter(hidden = true)String token) throws UserException, ProjectException {
+<span class="fc" id="L96">        User user = userService.findUserProfileByJwt(token);</span>
+
+<span class="fc" id="L98">        MessageResponse response =new MessageResponse(projectService.deleteProject(projectId, user.getId()));</span>
+<span class="fc" id="L99">        userService.updateUsersProjectSize(user,-1);</span>
+<span class="fc" id="L100">        return ResponseEntity.ok(response);</span>
+    }
+
+
+
+
+
+    @GetMapping(&quot;/search&quot;)
+    public ResponseEntity&lt; List&lt;Project&gt;&gt; searchProjects(
+            @RequestParam(required = false) String keyword,
+            @RequestHeader(&quot;Authorization&quot;) @Parameter(hidden = true) String jwt
+    ) throws ProjectException, UserException {
+<span class="fc" id="L112">        User user=userService.findUserProfileByJwt(jwt);</span>
+<span class="fc" id="L113">        List&lt;Project&gt; projects = projectService.searchProjects(keyword,user);</span>
+<span class="fc" id="L114">        return ResponseEntity.ok(projects);</span>
+    }
+
+    @PostMapping(&quot;/{userId}/add-to-project/{projectId}&quot;)
+    public ResponseEntity&lt;MessageResponse&gt; addUserToProject(
+            @PathVariable Long userId,
+            @PathVariable Long projectId) throws UserException, ProjectException {
+<span class="fc" id="L121">        projectService.addUserToProject(projectId, userId);</span>
+<span class="fc" id="L122">        MessageResponse response =new MessageResponse(&quot;User added to the project successfully&quot;);</span>
+<span class="fc" id="L123">        return ResponseEntity.ok(response);</span>
+    }
+
+    @GetMapping(&quot;/{projectId}/chat&quot;)
+    public ResponseEntity&lt;Chat&gt; getChatByProjectId(@PathVariable Long projectId)
+            throws ProjectException, ChatException {
+<span class="fc" id="L129">        Chat chat = projectService.getChatByProjectId(projectId);</span>
+<span class="fc bfc" id="L130" title="All 2 branches covered.">        return chat != null ? ResponseEntity.ok(chat) : ResponseEntity.notFound().build();</span>
+    }
+
+
+
+    @PostMapping(&quot;/invite&quot;)
+    public ResponseEntity&lt;MessageResponse&gt; inviteToProject(
+            @RequestBody ProjectInvitationRequest req) throws MailsException, MessagingException {
+
+<span class="fc" id="L139">        invitationService.sendInvitation(req.getEmail(), req.getProjectId());</span>
+
+<span class="fc" id="L141">        MessageResponse res=new MessageResponse();</span>
+<span class="fc" id="L142">        res.setMessage(&quot;User invited to the project successfully&quot;);</span>
+<span class="fc" id="L143">        return ResponseEntity.ok(res);</span>
+
+    }
+
+    @GetMapping(&quot;/accept_invitation&quot;)
+    public ResponseEntity&lt;Invitation&gt; acceptInvitation(@RequestParam String token,
+                                                       @RequestHeader(&quot;Authorization&quot;) @Parameter(hidden = true)String jwt) throws Exception {
+
+<span class="fc" id="L151">        User user=userService.findUserProfileByJwt(jwt);</span>
+
+<span class="fc" id="L153">        Invitation invitation = invitationService.acceptInvitation(token,user.getId());</span>
+<span class="fc" id="L154">        projectService.addUserToProject(invitation.getProjectId(),user.getId());</span>
+
+<span class="fc" id="L156">        return new ResponseEntity&lt;&gt;(invitation,HttpStatus.ACCEPTED);</span>
+    }
+
+
+}
+
+
+
+
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.14.202510111229</span></div></body></html>
