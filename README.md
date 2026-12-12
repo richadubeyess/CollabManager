@@ -1001,7 +1001,7 @@ The generated HTML report provides a detailed breakdown of coverage at the packa
 
 GitHub Actions automates the JaCoCo report generation and deployment process. Whenever changes are pushed to the repository, the dedicated workflow runs the Maven verification process, generates the coverage report, and publishes it to GitHub Pages.
 
-**View Coverage Report:** https://richadubeyess.github.io/CollabManager/
+**View Coverage Report:** [JaCoCo Code Coverage Report](https://richadubeyess.github.io/CollabManager/)
 ---
 
 ## Test Execution and Build Verification
